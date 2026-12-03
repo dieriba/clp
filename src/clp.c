@@ -349,7 +349,7 @@ clp_status_t clp_try_parse_args(clp_t *clp, char **argv, clp_command_t **command
     if (err)
         *err = (clp_error_t){0};
     *command = NULL;
-    return parse(clp, clp->root, argv, command, err);
+    return clp_parse(clp, clp->root, argv, command, err);
 }
 
 void clp_parse_args(clp_t *clp, char **argv, clp_command_t **command)

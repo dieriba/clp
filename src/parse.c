@@ -328,7 +328,7 @@ static clp_status_t finish_command(clp_command_t *root, clp_error_t *err)
     return CLP_OK;
 }
 
-clp_status_t parse(clp_t *clp, clp_command_t *root, char **argv, clp_command_t **command, clp_error_t *err)
+clp_status_t clp_parse(clp_t *clp, clp_command_t *root, char **argv, clp_command_t **command, clp_error_t *err)
 {
     ++argv; // skip program name at first call then skip current command name already parsed
     char          *s;
@@ -353,7 +353,7 @@ clp_status_t parse(clp_t *clp, clp_command_t *root, char **argv, clp_command_t *
             if (d_string_view_compare_against_c_string(sub_cmd->name, s))
             {
                 *command = sub_cmd;
-                return parse(clp, sub_cmd, argv, command, err);
+                return clp_parse(clp, sub_cmd, argv, command, err);
             }
         }
 
