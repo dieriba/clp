@@ -6,33 +6,64 @@
 #define TRUE_STR "true"
 #define FALSE_STR "false"
 
-char *s_to_usize(const char *s, clp_value_t *value)
+#include <limits.h>
+
+static char *parse_signed(const char *s, long long min, long long max, long long *out)
 {
     char *endptr;
-    errno              = 0;
-    value->value_usize = strtoull(s, &endptr, 10);
+    errno = 0;
+    *out  = strtoll(s, &endptr, 10);
 
-    if (errno == ERANGE)
-        return "number to high";
-    else if (endptr == s || *endptr != 0)
+    if (endptr == s || *endptr != 0)
         return "unexpected digit";
-
+    if (errno == ERANGE || *out < min || *out > max)
+        return "value too high/low";
     return NULL;
 }
 
-char *s_to_long(const char *s, clp_value_t *value)
+static char *parse_unsigned(const char *s, unsigned long long max, unsigned long long *out)
 {
     char *endptr;
-    errno             = 0;
-    value->value_long = strtol(s, &endptr, 10);
 
-    if (errno == ERANGE)
-        return "value too high/low ";
-    else if (endptr == s || *endptr != 0)
+    errno = 0;
+    *out  = strtoull(s, &endptr, 10);
+
+    if (endptr == s || *endptr != 0)
         return "unexpected digit";
-
+    if (errno == ERANGE || *out > max)
+        return "value too high";
     return NULL;
 }
+
+#define DEFINE_SIGNED_CONVERTER(name, T, member, min, max)                                                                                                                                             \
+    char *name(const char *s, clp_value_t *value)                                                                                                                                                      \
+    {                                                                                                                                                                                                  \
+        long long tmp;                                                                                                                                                                                 \
+        char     *err_msg = parse_signed(s, min, max, &tmp);                                                                                                                                           \
+        if (err_msg == NULL)                                                                                                                                                                           \
+            value->member = (T) tmp;                                                                                                                                                                   \
+        return err_msg;                                                                                                                                                                                \
+    }
+
+#define DEFINE_UNSIGNED_CONVERTER(name, T, member, max)                                                                                                                                                \
+    char *name(const char *s, clp_value_t *value)                                                                                                                                                      \
+    {                                                                                                                                                                                                  \
+        unsigned long long tmp;                                                                                                                                                                        \
+        char              *err_msg = parse_unsigned(s, max, &tmp);                                                                                                                                     \
+        if (err_msg == NULL)                                                                                                                                                                           \
+            value->member = (T) tmp;                                                                                                                                                                   \
+        return err_msg;                                                                                                                                                                                \
+    }
+
+DEFINE_SIGNED_CONVERTER(s_to_short, short, value_short, SHRT_MIN, SHRT_MAX)
+DEFINE_SIGNED_CONVERTER(s_to_int, int, value_int, INT_MIN, INT_MAX)
+DEFINE_SIGNED_CONVERTER(s_to_long, long, value_long, LONG_MIN, LONG_MAX)
+DEFINE_SIGNED_CONVERTER(s_to_llong, long long, value_llong, LLONG_MIN, LLONG_MAX)
+DEFINE_UNSIGNED_CONVERTER(s_to_ushort, unsigned short, value_ushort, USHRT_MAX)
+DEFINE_UNSIGNED_CONVERTER(s_to_uint, unsigned int, value_uint, UINT_MAX)
+DEFINE_UNSIGNED_CONVERTER(s_to_ulong, unsigned long, value_ulong, ULONG_MAX)
+DEFINE_UNSIGNED_CONVERTER(s_to_ullong, unsigned long long, value_ullong, ULLONG_MAX)
+DEFINE_UNSIGNED_CONVERTER(s_to_usize, usize, value_usize, SIZE_MAX)
 
 char *s_to_double(const char *s, clp_value_t *value)
 {
@@ -78,8 +109,22 @@ const char *type_to_str(clp_type_t type)
 {
     switch (type)
     {
+    case CLP_TYPE_SHORT:
+        return "short";
+    case CLP_TYPE_USHORT:
+        return "ushort";
+    case CLP_TYPE_INT:
+        return "int";
+    case CLP_TYPE_UINT:
+        return "uint";
     case CLP_TYPE_LONG:
         return "long";
+    case CLP_TYPE_ULONG:
+        return "ulong";
+    case CLP_TYPE_LLONG:
+        return "llong";
+    case CLP_TYPE_ULLONG:
+        return "ullong";
     case CLP_TYPE_BOOL:
         return "bool";
     case CLP_TYPE_USIZE:
@@ -104,8 +149,22 @@ conversion_fn_t type_to_conversion_fn(clp_type_t type)
     {
     case CLP_TYPE_USIZE:
         return s_to_usize;
+    case CLP_TYPE_SHORT:
+        return s_to_short;
+    case CLP_TYPE_USHORT:
+        return s_to_ushort;
+    case CLP_TYPE_INT:
+        return s_to_int;
+    case CLP_TYPE_UINT:
+        return s_to_uint;
     case CLP_TYPE_LONG:
         return s_to_long;
+    case CLP_TYPE_ULONG:
+        return s_to_ulong;
+    case CLP_TYPE_LLONG:
+        return s_to_llong;
+    case CLP_TYPE_ULLONG:
+        return s_to_ullong;
     case CLP_TYPE_STR:
         return s_to_string;
     case CLP_TYPE_CHAR:

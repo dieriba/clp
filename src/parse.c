@@ -99,8 +99,29 @@ static void bind(clp_type_t type, const clp_value_t *value, void *dest)
     case CLP_TYPE_BOOL:
         *(bool *) dest = value->value_bool;
         break;
+    case CLP_TYPE_SHORT:
+        *(short *) dest = value->value_short;
+        break;
+    case CLP_TYPE_USHORT:
+        *(unsigned short *) dest = value->value_ushort;
+        break;
+    case CLP_TYPE_INT:
+        *(int *) dest = value->value_int;
+        break;
+    case CLP_TYPE_UINT:
+        *(unsigned int *) dest = value->value_uint;
+        break;
     case CLP_TYPE_LONG:
         *(long *) dest = value->value_long;
+        break;
+    case CLP_TYPE_ULONG:
+        *(unsigned long *) dest = value->value_ulong;
+        break;
+    case CLP_TYPE_LLONG:
+        *(long long *) dest = value->value_llong;
+        break;
+    case CLP_TYPE_ULLONG:
+        *(unsigned long long *) dest = value->value_ullong;
         break;
     case CLP_TYPE_USIZE:
         *(usize *) dest = value->value_usize;

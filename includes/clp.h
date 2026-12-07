@@ -56,8 +56,17 @@
  * CLP_TYPE_BOOL   → bool *
  * CLP_TYPE_CHAR   → char *
  * CLP_TYPE_STR    → d_string_view_t * (.data points into argv, NUL-terminated)
+ * CLP_TYPE_SHORT  → short *
+ * CLP_TYPE_USHORT → unsigned short *
+ * CLP_TYPE_INT    → int *
+ * CLP_TYPE_UINT   → unsigned int *
  * CLP_TYPE_LONG   → long *
+ * CLP_TYPE_ULONG  → unsigned long *
+ * CLP_TYPE_LLONG  → long long *
+ * CLP_TYPE_ULLONG → unsigned long long *
  * CLP_TYPE_USIZE  → usize *
+ *   Integers are base 10 and range-checked against the dest type; unsigned
+ *   types reject a leading '-'.
  * CLP_TYPE_DOUBLE → double *
  * CLP_TYPE_CUSTOM → no dest; the raw argument goes to a clp_transform_t with its ctx
  *
@@ -168,9 +177,14 @@ typedef struct d_unordered_map_t d_unordered_map_t;
  * not given.  clp_option_t.value_set / clp_operand_t.value_set tell the two cases apart.
  *
  * For SET the value type is deduced from the dest pointer at compile time:
- *   long *        → CLP_TYPE_LONG       bool *   → CLP_TYPE_BOOL
- *   usize *       → CLP_TYPE_USIZE      char *   → CLP_TYPE_CHAR
- *   d_string_view_t * → CLP_TYPE_STR        double * → CLP_TYPE_DOUBLE
+ *   short *              → CLP_TYPE_SHORT     unsigned short *     → CLP_TYPE_USHORT
+ *   int *                → CLP_TYPE_INT       unsigned int *       → CLP_TYPE_UINT
+ *   long *               → CLP_TYPE_LONG      unsigned long *      → CLP_TYPE_ULONG
+ *   long long *          → CLP_TYPE_LLONG     unsigned long long * → CLP_TYPE_ULLONG
+ *   bool *               → CLP_TYPE_BOOL      char *               → CLP_TYPE_CHAR
+ *   d_string_view_t *    → CLP_TYPE_STR       double *             → CLP_TYPE_DOUBLE
+ * usize is a typedef of size_t, which is one of the unsigned types above, so a
+ * usize * dest maps to that type (CLP_TYPE_ULONG on LP64 Linux).
  * Any other pointer type is a compile error.  COUNT takes a usize *, LIST a
  * d_dyn_array_t * and KV a d_unordered_map_t *; anything else is a compile error too.
  * LIST and KV collections must be created by the caller with clp_list_init /
@@ -191,7 +205,20 @@ typedef struct d_unordered_map_t d_unordered_map_t;
 
 /* Map a SET dest pointer to its clp_type_t at compile time; any other pointer type
  * does not compile.  dest is not evaluated here. */
-#define CLP_TYPE_OF(dest) _Generic((dest), long *: CLP_TYPE_LONG, bool *: CLP_TYPE_BOOL, usize *: CLP_TYPE_USIZE, d_string_view_t *: CLP_TYPE_STR, char *: CLP_TYPE_CHAR, double *: CLP_TYPE_DOUBLE)
+#define CLP_TYPE_OF(dest)                                                                                                                                                                              \
+    _Generic((dest),                                                                                                                                                                                   \
+        short *: CLP_TYPE_SHORT,                                                                                                                                                                       \
+        unsigned short *: CLP_TYPE_USHORT,                                                                                                                                                             \
+        int *: CLP_TYPE_INT,                                                                                                                                                                           \
+        unsigned int *: CLP_TYPE_UINT,                                                                                                                                                                 \
+        long *: CLP_TYPE_LONG,                                                                                                                                                                         \
+        unsigned long *: CLP_TYPE_ULONG,                                                                                                                                                               \
+        long long *: CLP_TYPE_LLONG,                                                                                                                                                                   \
+        unsigned long long *: CLP_TYPE_ULLONG,                                                                                                                                                         \
+        bool *: CLP_TYPE_BOOL,                                                                                                                                                                         \
+        d_string_view_t *: CLP_TYPE_STR,                                                                                                                                                               \
+        char *: CLP_TYPE_CHAR,                                                                                                                                                                         \
+        double *: CLP_TYPE_DOUBLE)
 
 /* Evaluate to dest when it has exactly type T, fail to compile otherwise. */
 #define CLP_EXPECT(T, dest) _Generic((dest), T: (dest))
@@ -242,7 +269,14 @@ typedef struct d_unordered_map_t d_unordered_map_t;
 
 typedef enum clp_type_t
 {
+    CLP_TYPE_SHORT,
+    CLP_TYPE_USHORT,
+    CLP_TYPE_INT,
+    CLP_TYPE_UINT,
     CLP_TYPE_LONG,
+    CLP_TYPE_ULONG,
+    CLP_TYPE_LLONG,
+    CLP_TYPE_ULLONG,
     CLP_TYPE_BOOL,
     CLP_TYPE_USIZE,
     CLP_TYPE_STR,
@@ -278,12 +312,19 @@ typedef struct clp_key_value_t
  * it is copied into dest only once accepted. */
 typedef union clp_value_t
 {
-    d_string_view_t value_d_string_view;
-    usize           value_usize;
-    double          value_double;
-    long            value_long;
-    bool            value_bool;
-    char            value_char;
+    d_string_view_t    value_d_string_view;
+    usize              value_usize;
+    double             value_double;
+    short              value_short;
+    unsigned short     value_ushort;
+    int                value_int;
+    unsigned int       value_uint;
+    long               value_long;
+    unsigned long      value_ulong;
+    long long          value_llong;
+    unsigned long long value_ullong;
+    bool               value_bool;
+    char               value_char;
 } clp_value_t;
 
 /* User validator run on a value once it has been converted.

@@ -3613,7 +3613,7 @@ static void test_dest_macros_bind_and_keep_defaults(void)
     o_ratio   = T_NEW(clp_option_t, clp_new_option, "ratio", "r", NULL, &ratio, false, false);
     o_sep     = T_NEW(clp_option_t, clp_new_option, "sep", "s", NULL, &sep, false, false);
     o_name    = T_NEW(clp_option_t, clp_new_option, "name", "n", NULL, &name, false, false);
-    D_TEST_EXPR(o_verbose->type == CLP_TYPE_BOOL && o_jobs->type == CLP_TYPE_LONG && o_port->type == CLP_TYPE_USIZE);
+    D_TEST_EXPR(o_verbose->type == CLP_TYPE_BOOL && o_jobs->type == CLP_TYPE_LONG && o_port->type == CLP_TYPE_OF((usize *) NULL));
     D_TEST_EXPR(o_ratio->type == CLP_TYPE_DOUBLE && o_sep->type == CLP_TYPE_CHAR && o_name->type == CLP_TYPE_STR);
     T_ADD(clp_add_command_option, root, o_verbose);
     T_ADD(clp_add_command_option, root, o_jobs);

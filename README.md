@@ -78,8 +78,15 @@ The type is deduced from the `dest` pointer at compile time; any other pointer t
 | `bool *`        | `CLP_TYPE_BOOL`   | flag: takes no argument, sets `*dest = true`          |
 | `char *`        | `CLP_TYPE_CHAR`   | exactly one character                                 |
 | `d_string_view_t *` | `CLP_TYPE_STR`    | `.data` points into `argv` and is NUL-terminated      |
-| `long *`        | `CLP_TYPE_LONG`   |                                                       |
-| `usize *`       | `CLP_TYPE_USIZE`  |                                                       |
+| `short *`              | `CLP_TYPE_SHORT`  | integers: base 10, range-checked against the `dest` type |
+| `unsigned short *`     | `CLP_TYPE_USHORT` | unsigned types reject a leading `-`                   |
+| `int *`                | `CLP_TYPE_INT`    |                                                       |
+| `unsigned int *`       | `CLP_TYPE_UINT`   |                                                       |
+| `long *`               | `CLP_TYPE_LONG`   |                                                       |
+| `unsigned long *`      | `CLP_TYPE_ULONG`  | `usize *` maps here on LP64 Linux (`size_t` is `unsigned long`) |
+| `long long *`          | `CLP_TYPE_LLONG`  |                                                       |
+| `unsigned long long *` | `CLP_TYPE_ULLONG` |                                                       |
+| _(explicit only)_      | `CLP_TYPE_USIZE`  | used by count options and `clp_option_info_t` tables  |
 | `double *`      | `CLP_TYPE_DOUBLE` |                                                       |
 | _(ctx)_         | `CLP_TYPE_CUSTOM` | no `dest`: the argument goes to a transform with its `ctx` (see below) |
 
