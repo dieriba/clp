@@ -3672,6 +3672,121 @@ static void test_dest_untouched_on_rejected_value(void)
     clp_cleanup(&(clp_t){.root = root});
 }
 
+/* parse "prog --n <arg>" into dest with the given type; returns the parse status */
+static clp_status_t t_parse_number(void *dest, clp_type_t type, char *arg, bool *value_set)
+{
+    clp_option_t  *opt;
+    clp_error_t    e;
+    clp_command_t *cmd  = NULL;
+    clp_command_t *root = T_NEW(clp_command_t, clp_new_command, 0, "prog", NULL, NULL, NULL);
+    if (clp_new_option_raw(&opt, "n", NULL, NULL, dest, CLP_OPT_ACT_SET, type, false, false, NULL, NULL, &e) != CLP_OK)
+        t_die(&e);
+    T_ADD(clp_add_command_option, root, opt);
+
+    char        *argv[] = {"prog", "--n", arg, NULL};
+    clp_status_t status = clp_try_parse_args(&(clp_t){.root = root}, argv, &cmd, &e);
+    *value_set          = opt->value_set;
+    clp_cleanup(&(clp_t){.root = root});
+    return status;
+}
+
+/* every integer type rejects trailing characters, empty and whitespace-only input
+ * and leaves dest untouched */
+static void test_integer_types_reject_garbage(void)
+{
+    static const clp_type_t types[] = {CLP_TYPE_SHORT, CLP_TYPE_USHORT, CLP_TYPE_INT, CLP_TYPE_UINT, CLP_TYPE_LONG, CLP_TYPE_ULONG, CLP_TYPE_LLONG, CLP_TYPE_ULLONG, CLP_TYPE_USIZE};
+    static char *const      bad[]   = {"12x", "12 ", "1.5", "0x10", "", "   ", "abc", "+", "-"};
+
+    for (usize t = 0; t < sizeof(types) / sizeof(*types); t++)
+    {
+        for (usize b = 0; b < sizeof(bad) / sizeof(*bad); b++)
+        {
+            unsigned long long dest      = 0x5A5A5A5A5A5A5A5AULL; /* big enough for any integer type */
+            bool               value_set = true;
+            D_TEST_EXPR(t_parse_number(&dest, types[t], bad[b], &value_set) == CLP_ERR_BAD_VALUE);
+            D_TEST_EXPR(dest == 0x5A5A5A5A5A5A5A5AULL && value_set == false);
+        }
+    }
+}
+
+/* values are range-checked against the dest type; unsigned types reject a '-' */
+static void test_integer_types_range(void)
+{
+    struct
+    {
+        clp_type_t type;
+        char      *arg;
+        bool       ok;
+    } cases[] = {
+        {CLP_TYPE_SHORT, "-32768", true},
+        {CLP_TYPE_SHORT, "32767", true},
+        {CLP_TYPE_SHORT, "32768", false},
+        {CLP_TYPE_SHORT, "-32769", false},
+        {CLP_TYPE_USHORT, "65535", true},
+        {CLP_TYPE_USHORT, "65536", false},
+        {CLP_TYPE_USHORT, "-1", false},
+        {CLP_TYPE_INT, "-2147483648", true},
+        {CLP_TYPE_INT, "2147483647", true},
+        {CLP_TYPE_INT, "2147483648", false},
+        {CLP_TYPE_INT, "-2147483649", false},
+        {CLP_TYPE_UINT, "4294967295", true},
+        {CLP_TYPE_UINT, "4294967296", false},
+        {CLP_TYPE_UINT, "-1", false},
+        {CLP_TYPE_UINT, " -1", false},
+        {CLP_TYPE_LLONG, "-9223372036854775808", true},
+        {CLP_TYPE_LLONG, "9223372036854775807", true},
+        {CLP_TYPE_LLONG, "9223372036854775808", false},
+        {CLP_TYPE_ULLONG, "18446744073709551615", true},
+        {CLP_TYPE_ULLONG, "18446744073709551616", false},
+        {CLP_TYPE_ULLONG, "-1", false},
+        {CLP_TYPE_USIZE, "-1", false},
+    };
+
+    for (usize i = 0; i < sizeof(cases) / sizeof(*cases); i++)
+    {
+        unsigned long long dest      = 0;
+        bool               value_set = false;
+        clp_status_t       status    = t_parse_number(&dest, cases[i].type, cases[i].arg, &value_set);
+        D_TEST_EXPR((status == CLP_OK) == cases[i].ok);
+        D_TEST_EXPR(value_set == cases[i].ok);
+    }
+}
+
+/* each typed dest receives the parsed value with its own width */
+static void test_integer_types_bind(void)
+{
+    short              s   = 0;
+    unsigned short     us  = 0;
+    int                i   = 0;
+    unsigned int       u   = 0;
+    long               l   = 0;
+    unsigned long      ul  = 0;
+    long long          ll  = 0;
+    unsigned long long ull = 0;
+    clp_option_t      *opts[8];
+    clp_command_t     *cmd  = NULL;
+    clp_command_t     *root = T_NEW(clp_command_t, clp_new_command, 0, "prog", NULL, NULL, NULL);
+
+    opts[0] = T_NEW(clp_option_t, clp_new_option, "s", NULL, NULL, &s, false, false);
+    opts[1] = T_NEW(clp_option_t, clp_new_option, "us", NULL, NULL, &us, false, false);
+    opts[2] = T_NEW(clp_option_t, clp_new_option, "i", NULL, NULL, &i, false, false);
+    opts[3] = T_NEW(clp_option_t, clp_new_option, "u", NULL, NULL, &u, false, false);
+    opts[4] = T_NEW(clp_option_t, clp_new_option, "l", NULL, NULL, &l, false, false);
+    opts[5] = T_NEW(clp_option_t, clp_new_option, "ul", NULL, NULL, &ul, false, false);
+    opts[6] = T_NEW(clp_option_t, clp_new_option, "ll", NULL, NULL, &ll, false, false);
+    opts[7] = T_NEW(clp_option_t, clp_new_option, "ull", NULL, NULL, &ull, false, false);
+    D_TEST_EXPR(opts[0]->type == CLP_TYPE_SHORT && opts[1]->type == CLP_TYPE_USHORT && opts[2]->type == CLP_TYPE_INT && opts[3]->type == CLP_TYPE_UINT);
+    D_TEST_EXPR(opts[4]->type == CLP_TYPE_LONG && opts[5]->type == CLP_TYPE_ULONG && opts[6]->type == CLP_TYPE_LLONG && opts[7]->type == CLP_TYPE_ULLONG);
+    for (usize k = 0; k < 8; k++)
+        T_ADD(clp_add_command_option, root, opts[k]);
+
+    char *argv[] = {"prog", "--s", "-123", "--us", "65535", "--i", "-70000", "--u", "4000000000", "--l=-5", "--ul", "7", "--ll", "-9000000000", "--ull", "18446744073709551615", NULL};
+    D_TEST_EXPR(clp_try_parse_args(&(clp_t){.root = root}, argv, &cmd, NULL) == CLP_OK);
+    D_TEST_EXPR(s == -123 && us == 65535 && i == -70000 && u == 4000000000U);
+    D_TEST_EXPR(l == -5 && ul == 7 && ll == -9000000000LL && ull == 18446744073709551615ULL);
+    clp_cleanup(&(clp_t){.root = root});
+}
+
 /* count, list and kv write into caller-owned counters and collections */
 static void test_dest_count_list_kv(void)
 {
@@ -4667,6 +4782,10 @@ int main(void)
         D_TEST_GENERATE_TEST(test_trigger_parses),
         D_TEST_GENERATE_TEST(test_trigger_errors),
         D_TEST_GENERATE_TEST(test_insert_opts_trigger),
+        /* integer types */
+        D_TEST_GENERATE_TEST(test_integer_types_reject_garbage),
+        D_TEST_GENERATE_TEST(test_integer_types_range),
+        D_TEST_GENERATE_TEST(test_integer_types_bind),
     };
     D_TEST_RUN_TESTS(tests);
     return 0;
