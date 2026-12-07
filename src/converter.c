@@ -16,7 +16,7 @@ static char *parse_signed(const char *s, long long min, long long max, long long
     errno = 0;
     *out  = strtoll(s, &endptr, 10);
 
-    if (endptr == s || *endptr != 0)
+    if (*endptr != 0)
         return "unexpected digit";
     if (errno == ERANGE || *out < min || *out > max)
         return "value too high/low";
@@ -34,7 +34,7 @@ static char *parse_unsigned(const char *s, unsigned long long max, unsigned long
     if (s[i] == '-')
         return "unexpected '-'";
     *out = strtoull(s + i, &endptr, 10);
-    if (endptr == s + i || *endptr != 0)
+    if (*endptr != 0)
         return "unexpected digit";
     if (errno == ERANGE || *out > max)
         return "value too high";
