@@ -29,12 +29,12 @@ static char *parse_unsigned(const char *s, unsigned long long max, unsigned long
 
     errno    = 0;
     size_t i = 0;
-    while (isspace(s[i]))
+    while (isspace((unsigned char) s[i]))
         i++;
     if (s[i] == '-')
         return "unexpected '-'";
     *out = strtoull(s + i, &endptr, 10);
-    if (endptr == s || *endptr != 0)
+    if (endptr == s + i || *endptr != 0)
         return "unexpected digit";
     if (errno == ERANGE || *out > max)
         return "value too high";
@@ -74,6 +74,7 @@ DEFINE_UNSIGNED_CONVERTER(s_to_usize, usize, value_usize, SIZE_MAX)
 char *s_to_double(const char *s, clp_value_t *value)
 {
     char *endptr;
+    errno               = 0;
     value->value_double = strtod(s, &endptr);
 
     if (errno == ERANGE)
