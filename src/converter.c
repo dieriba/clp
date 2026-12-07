@@ -2,7 +2,9 @@
 
 #include "d_general_lib.h"
 
+#include <ctype.h>
 #include <errno.h>
+#include <stddef.h>
 #define TRUE_STR "true"
 #define FALSE_STR "false"
 
@@ -25,9 +27,13 @@ static char *parse_unsigned(const char *s, unsigned long long max, unsigned long
 {
     char *endptr;
 
-    errno = 0;
-    *out  = strtoull(s, &endptr, 10);
-
+    errno    = 0;
+    size_t i = 0;
+    while (isspace(s[i]))
+        i++;
+    if (s[i] == '-')
+        return "unexpected '-'";
+    *out = strtoull(s + i, &endptr, 10);
     if (endptr == s || *endptr != 0)
         return "unexpected digit";
     if (errno == ERANGE || *out > max)
